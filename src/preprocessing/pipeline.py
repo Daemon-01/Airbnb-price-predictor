@@ -11,46 +11,66 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 # Default expected features
-NUMERICAL_COLS: List[str] = [
+NUMERICAL_COLS: list[str] = [
     "latitude",
     "longitude",
     "accommodates",
     "bedrooms",
     "bathrooms",
+    "beds",
     "minimum_nights",
     "number_of_reviews",
     "reviews_per_month",
     "calculated_host_listings_count",
     "availability_365",
+    "review_scores_cleanliness",
 ]
 
-CATEGORICAL_COLS: List[str] = [
+CATEGORICAL_COLS: list[str] = [
     "neighbourhood_group",
+    "neighbourhood_cleansed",
     "room_type",
+    "property_type",
 ]
 
 
 class ListingFeatureEngineer(BaseEstimator, TransformerMixin):
-    """Custom transformer to add domain-specific Airbnb features."""
+    """Custom transformer to add domain-specific Airbnb features, with dynamic city-based imputation."""
 
-    def __init__(self, city_center_lat: float = 40.7128, city_center_lon: float = -74.0060):
-        self.city_center_lat = city_center_lat
-        self.city_center_lon = city_center_lon
+    def __init__(self):
+        self.city_stats_ = {}
+        self.overall_medians_ = {}
 
     def fit(self, X: pd.DataFrame, y=None):
+        # Calculate city-specific centers and median availability
+        self.city_stats_ = X.groupby("neighbourhood_group")[["latitude", "longitude"]].median().to_dict('index')
+        # Calculate overall median as fallback
+        self.overall_medians_ = X[["latitude", "longitude"]].median().to_dict()
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
         df = X.copy()
 
-        # Handle missing coordinates gracefully with defaults if needed
-        lat = df["latitude"] if "latitude" in df.columns else 0.0
-        lon = df["longitude"] if "longitude" in df.columns else 0.0
+        # 1. Fill missing lat/lon per city (neighbourhood_group)
+        for ng, center in self.city_stats_.items():
+            mask = (df["neighbourhood_group"] == ng)
+            df.loc[mask & df["latitude"].isna(), "latitude"] = center["latitude"]
+            df.loc[mask & df["longitude"].isna(), "longitude"] = center["longitude"]
 
-        # Approximate euclidean distance to city center (e.g. NYC / metropolitan center)
-        df["dist_to_center"] = np.sqrt(
-            (lat - self.city_center_lat) ** 2 + (lon - self.city_center_lon) ** 2
-        )
+        # Fallback for completely unknown/missing neighbourhood_group
+        df["latitude"] = df["latitude"].fillna(self.overall_medians_["latitude"])
+        df["longitude"] = df["longitude"].fillna(self.overall_medians_["longitude"])
+
+        # 2. Compute dist_to_center per group (using city-specific median as center)
+        df["dist_to_center"] = np.nan
+        for ng, center in self.city_stats_.items():
+            mask = (df["neighbourhood_group"] == ng)
+            df.loc[mask, "dist_to_center"] = np.sqrt(
+                (df.loc[mask, "latitude"] - center["latitude"]) ** 2 +
+                (df.loc[mask, "longitude"] - center["longitude"]) ** 2
+            )
+        # Fallback dist_to_center
+        df["dist_to_center"] = df["dist_to_center"].fillna(0.0)
 
         # Capacity metrics
         if "accommodates" in df.columns and "bedrooms" in df.columns:
@@ -63,13 +83,19 @@ class ListingFeatureEngineer(BaseEstimator, TransformerMixin):
         if "availability_365" in df.columns:
             df["availability_ratio"] = df["availability_365"] / 365.0
         else:
-            df["availability_ratio"] = 0.5
+            df["availability_ratio"] = np.nan  # Will be imputed by pipeline imputer
 
         # Minimum booking commitment flag
         if "minimum_nights" in df.columns:
             df["is_long_term"] = (df["minimum_nights"] >= 30).astype(int)
         else:
             df["is_long_term"] = 0
+
+        # Amenities count
+        if "amenities" in df.columns:
+            df["amenities_count"] = df["amenities"].apply(lambda x: len(x.strip("[]").split(",")) if isinstance(x, str) and x.strip("[]") else 0)
+        else:
+            df["amenities_count"] = 0
 
         return df
 
@@ -98,7 +124,7 @@ def build_preprocessor_pipeline() -> Pipeline:
             (
                 "num",
                 numerical_transformer,
-                NUMERICAL_COLS + ["dist_to_center", "guests_per_bedroom", "availability_ratio", "is_long_term"],
+                NUMERICAL_COLS + ["dist_to_center", "guests_per_bedroom", "availability_ratio", "is_long_term", "amenities_count"],
             ),
             ("cat", categorical_transformer, CATEGORICAL_COLS),
         ],

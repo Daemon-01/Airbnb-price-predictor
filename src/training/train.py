@@ -106,9 +106,13 @@ def load_or_create_data() -> pd.DataFrame:
     RAW_DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
     PROCESSED_DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    if RAW_DATA_PATH.exists():
-        print(f"[+] Loading existing data from {RAW_DATA_PATH}")
-        df = pd.read_csv(RAW_DATA_PATH, low_memory=False)
+    RAW_DATA_DIR = BASE_DIR / "data" / "raw"
+    csv_files = list(RAW_DATA_DIR.glob("*.csv"))
+
+    if csv_files:
+        print(f"[+] Loading {len(csv_files)} files from {RAW_DATA_DIR}")
+        df_list = [pd.read_csv(f, low_memory=False) for f in csv_files]
+        df = pd.concat(df_list, ignore_index=True)
     else:
         print("[+] Raw dataset not found. Generating realistic Airbnb training dataset...")
         df = generate_synthetic_airbnb_data(n_samples=3000)
@@ -154,7 +158,8 @@ def train_and_save_model() -> Tuple[Pipeline, Dict[str, Any]]:
     """Trains regression model, computes evaluation metrics, and serializes artifact."""
     df = load_or_create_data()
 
-    feature_cols = CATEGORICAL_COLS + NUMERICAL_COLS
+    raw_extra_cols = ["amenities"] if "amenities" in df.columns else []
+    feature_cols = CATEGORICAL_COLS + NUMERICAL_COLS + raw_extra_cols
     X = df[feature_cols]
     y = df["price"]
 

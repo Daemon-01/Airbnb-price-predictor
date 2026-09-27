@@ -1,12 +1,12 @@
 {
   "model_type": "RandomForestRegressor",
-  "training_date": "2026-09-22T04:21:51.398518+00:00",
-  "n_train_samples": 2400,
-  "n_test_samples": 600,
+  "training_date": "2026-09-27T13:25:18.510800+00:00",
+  "n_train_samples": 215588,
+  "n_test_samples": 53898,
   "metrics": {
-    "MAE": 63.55,
-    "RMSE": 97.52,
-    "R2_Score": 0.8711
+    "MAE": 393.75,
+    "RMSE": 4821.14,
+    "R2_Score": 0.5164
   },
   "features": {
     "numerical": [
@@ -15,15 +15,19 @@
       "accommodates",
       "bedrooms",
       "bathrooms",
+      "beds",
       "minimum_nights",
       "number_of_reviews",
       "reviews_per_month",
       "calculated_host_listings_count",
-      "availability_365"
+      "availability_365",
+      "review_scores_cleanliness"
     ],
     "categorical": [
       "neighbourhood_group",
-      "room_type"
+      "neighbourhood_cleansed",
+      "room_type",
+      "property_type"
     ]
   }
 }
