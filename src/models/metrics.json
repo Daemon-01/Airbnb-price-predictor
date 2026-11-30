@@ -1,12 +1,99 @@
 {
-  "model_type": "RandomForestRegressor",
-  "training_date": "2026-09-27T13:25:18.510800+00:00",
-  "n_train_samples": 215588,
-  "n_test_samples": 53898,
+  "model_type": "HistGradientBoostingRegressor",
+  "target_transform": "log1p",
+  "currency": "USD",
+  "training_date": "2026-11-29T06:51:34.676646+00:00",
+  "n_train_samples": 164816,
+  "n_test_samples": 41204,
+  "n_low_price_outliers_removed": 152,
+  "n_boosting_iterations": 800,
   "metrics": {
-    "MAE": 393.75,
-    "RMSE": 4821.14,
-    "R2_Score": 0.5164
+    "MAE": 98.04,
+    "RMSE": 516.62,
+    "R2_Score": 0.3396,
+    "RMSLE": 0.3637,
+    "MedAPE_pct": 19.7
+  },
+  "baseline_city_median": {
+    "MAE": 185.08,
+    "RMSE": 632.57,
+    "R2_Score": 0.0099,
+    "RMSLE": 0.7561,
+    "MedAPE_pct": 43.64
+  },
+  "per_city": {
+    "Bangkok": {
+      "n_test": 9250,
+      "MAE": 33.66,
+      "RMSE": 227.79,
+      "R2_Score": 0.2118,
+      "RMSLE": 0.3822,
+      "MedAPE_pct": 19.16
+    },
+    "Barcelona": {
+      "n_test": 1650,
+      "MAE": 86.83,
+      "RMSE": 187.12,
+      "R2_Score": 0.8164,
+      "RMSLE": 0.284,
+      "MedAPE_pct": 17.25
+    },
+    "Berlin": {
+      "n_test": 1332,
+      "MAE": 54.75,
+      "RMSE": 93.19,
+      "R2_Score": 0.6248,
+      "RMSLE": 0.3155,
+      "MedAPE_pct": 20.09
+    },
+    "Geneva": {
+      "n_test": 363,
+      "MAE": 76.67,
+      "RMSE": 195.92,
+      "R2_Score": 0.4885,
+      "RMSLE": 0.3522,
+      "MedAPE_pct": 20.86
+    },
+    "London": {
+      "n_test": 12032,
+      "MAE": 110.0,
+      "RMSE": 458.12,
+      "R2_Score": 0.3575,
+      "RMSLE": 0.3694,
+      "MedAPE_pct": 19.92
+    },
+    "Los Angeles": {
+      "n_test": 4109,
+      "MAE": 144.11,
+      "RMSE": 421.88,
+      "R2_Score": 0.6402,
+      "RMSLE": 0.3404,
+      "MedAPE_pct": 19.63
+    },
+    "New York": {
+      "n_test": 1000,
+      "MAE": 148.81,
+      "RMSE": 451.16,
+      "R2_Score": 0.436,
+      "RMSLE": 0.4012,
+      "MedAPE_pct": 22.59
+    },
+    "Paris": {
+      "n_test": 8301,
+      "MAE": 127.29,
+      "RMSE": 435.31,
+      "R2_Score": 0.4648,
+      "RMSLE": 0.3636,
+      "MedAPE_pct": 20.6
+    },
+    "Sydney": {
+      "n_test": 3167,
+      "MAE": 114.73,
+      "RMSE": 1305.87,
+      "R2_Score": 0.0513,
+      "RMSLE": 0.3606,
+      "MedAPE_pct": 18.25
+    }
   },
   "features": {
     "numerical": [
@@ -28,6 +115,13 @@
       "neighbourhood_cleansed",
       "room_type",
       "property_type"
+    ],
+    "amenity_flags": [
+      "has_pool",
+      "has_hot_tub",
+      "has_air_conditioning",
+      "has_free_parking",
+      "has_dedicated_workspace"
     ]
   }
 }

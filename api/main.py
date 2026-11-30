@@ -22,6 +22,7 @@ from api.schemas import (
     ModelInfoResponse,
 )
 from src.training.train import train_and_save_model, MODEL_FILE, METRICS_FILE
+from src.preprocessing.pipeline import ensure_feature_columns
 
 # Global storage for loaded pipeline model and metrics
 ml_state: Dict[str, Any] = {
@@ -109,12 +110,7 @@ def get_model_info():
         )
 
     metrics_data = ml_state.get("metrics", {})
-    return ModelInfoResponse(
-        model_type=metrics_data.get("model_type", "RandomForestRegressor"),
-        training_date=metrics_data.get("training_date"),
-        metrics=metrics_data.get("metrics", {}),
-        features=metrics_data.get("features", {}),
-    )
+    return ModelInfoResponse(**metrics_data)
 
 
 def compute_prediction_bounds(predicted_val: float, error_margin_pct: float = 0.12) -> tuple:
@@ -136,6 +132,7 @@ def predict_price(listing: ListingInput):
     try:
         input_dict = listing.model_dump()
         input_df = pd.DataFrame([input_dict])
+        input_df = ensure_feature_columns(input_df)
 
         pred_val = float(ml_state["pipeline"].predict(input_df)[0])
         pred_val = round(max(10.0, pred_val), 2)
@@ -172,6 +169,7 @@ def predict_price_batch(batch_input: BatchListingInput):
     try:
         rows = [item.model_dump() for item in batch_input.listings]
         input_df = pd.DataFrame(rows)
+        input_df = ensure_feature_columns(input_df)
 
         predictions_raw = ml_state["pipeline"].predict(input_df)
 

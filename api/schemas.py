@@ -19,6 +19,7 @@ RoomType = Literal[
 class ListingInput(BaseModel):
     """Schema for a single Airbnb listing features input."""
     model_config = ConfigDict(
+        extra="allow",
         json_schema_extra={
             "example": {
                 "neighbourhood_group": "Manhattan",
@@ -37,24 +38,20 @@ class ListingInput(BaseModel):
         }
     )
 
-    neighbourhood_group: NeighbourhoodGroupType = Field(
+    neighbourhood_group: str = Field(
         default="Manhattan",
         description="Borough / area where the property is located"
     )
-    room_type: RoomType = Field(
+    room_type: str = Field(
         default="Entire home/apt",
         description="Type of space offered"
     )
     latitude: float = Field(
         default=40.7831,
-        ge=40.0,
-        le=41.5,
         description="Listing geographic latitude"
     )
     longitude: float = Field(
         default=-73.9712,
-        ge=-75.0,
-        le=-73.0,
         description="Listing geographic longitude"
     )
     accommodates: int = Field(
@@ -139,7 +136,16 @@ class HealthResponse(BaseModel):
 
 class ModelInfoResponse(BaseModel):
     """Schema for model inspection endpoint."""
+    model_config = ConfigDict(extra="allow")
     model_type: str
+    target_transform: Optional[str] = None
+    currency: Optional[str] = "USD"
     training_date: Optional[str] = None
-    metrics: dict
-    features: dict
+    n_train_samples: Optional[int] = None
+    n_test_samples: Optional[int] = None
+    n_low_price_outliers_removed: Optional[int] = None
+    n_boosting_iterations: Optional[int] = None
+    metrics: dict = Field(default_factory=dict)
+    baseline_city_median: Optional[dict] = None
+    per_city: Optional[dict] = None
+    features: dict = Field(default_factory=dict)
